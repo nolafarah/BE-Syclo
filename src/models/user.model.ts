@@ -20,9 +20,8 @@ class User extends Model<InferAttributes<User>, InferCreationAttributes<User>> {
   declare activationToken: CreationOptional<string | null>;
 
   toJSON() {
-    const user = { ...this.get() } as any;
-    delete user.password;
-    return user;
+  const { password, activationToken, ...user } = this.get();
+  return user;
   }
 }
 
@@ -68,7 +67,6 @@ User.init(
     },
     activationToken: {
       type: DataTypes.STRING,
-      allowNull: true,
     },
   },
   {

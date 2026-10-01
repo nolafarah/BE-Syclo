@@ -3,6 +3,7 @@ import * as Yup from "yup";
 import User from "../models/user.model";
 import { Op } from "sequelize";
 import { encrypt } from "../config/encryption";
+import { generateToken } from "../config/jwt";
 
 type Register = {
   fullname: string;
@@ -96,9 +97,15 @@ export default {
           data: null,
         });
       }
+
+      const token = generateToken({
+        id: userByIdentifier.id,
+        role: userByIdentifier.role,
+      });
+
       res.status(200).json({
         message: "Login Success!",
-        data: userByIdentifier,
+        data: token,
       });
     } catch (error) {
       const err = error as unknown as Error;
