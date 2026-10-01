@@ -18,6 +18,12 @@ class User extends Model<InferAttributes<User>, InferCreationAttributes<User>> {
   declare avatar: CreationOptional<string | null>;
   declare isActive: CreationOptional<boolean>;
   declare activationToken: CreationOptional<string | null>;
+
+  toJSON() {
+    const user = { ...this.get() } as any;
+    delete user.password;
+    return user;
+  }
 }
 
 User.init(
@@ -53,6 +59,7 @@ User.init(
     avatar: {
       type: DataTypes.STRING,
       allowNull: true,
+      defaultValue: "user.jpg",
     },
     isActive: {
       type: DataTypes.BOOLEAN,

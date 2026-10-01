@@ -1,6 +1,8 @@
 import { Request, Response } from "express";
 import * as Yup from "yup";
 import User from "../models/user.model";
+import { Op } from "sequelize";
+import { encrypt } from "../config/encryption";
 
 type Register = {
   fullname: string;
@@ -9,6 +11,11 @@ type Register = {
   password: string;
   confirmPassword: string;
   role: "user" | "mitra" | "admin";
+};
+
+type Login = {
+  identifier: string;
+  password: string;
 };
 
 const registerValidation = Yup.object({
@@ -47,6 +54,51 @@ export default {
       res.status(200).json({
         message: "Registration Success!",
         data: result,
+      });
+    } catch (error) {
+      const err = error as unknown as Error;
+      res.status(400).json({
+        message: err.message,
+        data: null,
+      });
+    }
+  },
+
+  async login(req: Request, res: Response) {
+    const { identifier, password } = req.body as unknown as Login;
+    try {
+      const userByIdentifier = await User.findOne({
+        where: {
+          [Op.or]: [
+            {
+              email: identifier,
+            },
+            {
+              username: identifier,
+            },
+          ],
+        },
+      });
+
+      if (!userByIdentifier) {
+        return res.status(403).json({
+          message: "User not found",
+          data: null,
+        });
+      }
+
+      const validatePassword: boolean =
+        encrypt(password) === userByIdentifier?.password;
+
+      if (!validatePassword) {
+        return res.status(403).json({
+          message: "User not found",
+          data: null,
+        });
+      }
+      res.status(200).json({
+        message: "Login Success!",
+        data: userByIdentifier,
       });
     } catch (error) {
       const err = error as unknown as Error;
