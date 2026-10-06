@@ -1,5 +1,3 @@
-import { DataTypes } from "sequelize";
-import User from "../models/user.model";
 import jwt from "jsonwebtoken";
 import { SECRET } from "./env";
 
@@ -16,6 +14,6 @@ export const generateToken = (user: UserToken): string => {
 };
 
 export const getUserData = (token: string) => {
-    const user = jwt.verify(token, SECRET) as UserToken;
-    return user;
+  const user = jwt.verify(token, SECRET) as UserToken;
+  return user;
 };

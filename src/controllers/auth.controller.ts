@@ -4,6 +4,7 @@ import User from "../models/user.model";
 import { Op } from "sequelize";
 import { encrypt } from "../config/encryption";
 import { generateToken } from "../config/jwt";
+import { UserRequest } from "../middlewares/auth.middleware";
 
 type Register = {
   fullname: string;
@@ -106,6 +107,24 @@ export default {
       res.status(200).json({
         message: "Login Success!",
         data: token,
+      });
+    } catch (error) {
+      const err = error as unknown as Error;
+      res.status(400).json({
+        message: err.message,
+        data: null,
+      });
+    }
+  },
+
+  async me(req: UserRequest, res: Response) {
+    try {
+      const user = req.user;
+      const result = await User.findByPk(user?.id);
+
+      res.status(200).json({
+        message: "Success get user profile!",
+        data: result,
       });
     } catch (error) {
       const err = error as unknown as Error;
