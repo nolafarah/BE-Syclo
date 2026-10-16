@@ -33,6 +33,9 @@ const registerValidation = Yup.object({
 
 export default {
   async register(req: Request, res: Response) {
+    /**
+     #swagger.tags = ["Auth"]
+     */
     const { fullname, username, email, password, confirmPassword, role } =
       req.body as unknown as Register;
 
@@ -67,6 +70,13 @@ export default {
   },
 
   async login(req: Request, res: Response) {
+    /**
+     #swagger.tags = ["Auth"]
+     #swagger.requestBody = {
+      required: true,
+      schema: {$ref: "#/components/schemas/LoginRequest"}
+     }
+    */
     const { identifier, password } = req.body as unknown as Login;
     try {
       const userByIdentifier = await User.findOne({
@@ -118,6 +128,12 @@ export default {
   },
 
   async me(req: UserRequest, res: Response) {
+    /**
+     #swagger.tags = ["Auth"]
+     #swagger.security = [{
+        "bearerAuth": []
+      }]
+     */
     try {
       const user = req.user;
       const result = await User.findByPk(user?.id);
