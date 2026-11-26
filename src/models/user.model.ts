@@ -7,6 +7,8 @@ import {
 } from "sequelize";
 import sequelize from "../config/env";
 import { encrypt } from "../config/encryption";
+import { sendMail, renderMailHtml } from "../config/mail/mail";
+import { CLIENT_HOST, EMAIL_SMTP_USER } from "../config/env";
 
 class User extends Model<InferAttributes<User>, InferCreationAttributes<User>> {
   declare id: CreationOptional<number>;
@@ -18,6 +20,7 @@ class User extends Model<InferAttributes<User>, InferCreationAttributes<User>> {
   declare avatar: CreationOptional<string | null>;
   declare isActive: CreationOptional<boolean>;
   declare activationToken: CreationOptional<string | null>;
+  declare createdAt: CreationOptional<Date>;
 
   toJSON() {
   const { password, activationToken, ...user } = this.get();
@@ -68,6 +71,11 @@ User.init(
     activationToken: {
       type: DataTypes.STRING,
     },
+    createdAt: {
+      type: DataTypes.DATE,
+      allowNull: false,
+      defaultValue: DataTypes.NOW,
+    },
   },
   {
     sequelize,
@@ -77,7 +85,33 @@ User.init(
     hooks: {
       beforeSave: async (user) => {
         if (user.changed("password")) {
-          user.password = await encrypt(user.password);
+          user.password = encrypt(user.password);
+        }
+      },
+      afterCreate: async (user) => {
+        try {
+          const userId = user.getDataValue("id");
+          const token = encrypt(String(user.id));
+          await user.update({ activationToken: token }, { hooks: false });
+
+          console.log("Send Email to", user.email);
+
+          const contentMail = await renderMailHtml("registration-success.ejs", {
+            username: user.username,
+            fullname: user.fullname,
+            email: user.email,
+            createdAt: user.createdAt,
+            activationLink: `${CLIENT_HOST}/auth/activation?code=${encodeURIComponent(token)}`,
+          });
+
+          await sendMail({
+            from: EMAIL_SMTP_USER,
+            to: user.email,
+            subject: "Aktivasi Akun Anda",
+            html: contentMail,
+          });
+        } catch (error) {
+          console.log(error);
         }
       },
     },
